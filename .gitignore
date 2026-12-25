@@ -1,5 +1,5 @@
-.venv
-
-_arsip*
-
+.venv/
+__pycache__/
+_arsip*/
 run*
+*.pt
