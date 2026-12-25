@@ -1,0 +1,6 @@
+ultralytics>=8.4
+opencv-python-headless
+numpy
+scikit-learn<1.14
+pyyaml
+tqdm
