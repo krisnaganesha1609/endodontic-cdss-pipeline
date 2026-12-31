@@ -240,7 +240,7 @@ def confidence_tier(prob: float, cal: dict) -> str:
 # lewat tombol. Dokter gigi memilih cara ini untuk contoh peluang sekitar 6%; 0,10 adalah batas yang kami
 # tetapkan sebelum uji akhir (di bawahnya, paling banyak 1 dari 10 tanda benar). Dapat diganti lewat kunci
 # "display_min_prob" pada tiap kelas di JSON kalibrasi.
-DISPLAY_MIN_PROB = 0.10
+DISPLAY_MIN_PROB = 0.15
 
 
 def display_min(cal: dict) -> float:
