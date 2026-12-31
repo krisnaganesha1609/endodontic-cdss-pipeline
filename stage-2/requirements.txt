@@ -1,0 +1,4 @@
+# PyTorch versi CUDA dipasang lebih dulu (di Kaggle sudah ada).
+unsloth==2026.12.19
+transformers==4.57.6
+trl==0.22.2
