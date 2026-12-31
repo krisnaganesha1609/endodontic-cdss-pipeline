@@ -56,6 +56,22 @@ def test_json_dan_lean():
     assert empty["findings"] == [] and rb.to_llm_payload(empty)["total_findings"] == 0
 
 
+def test_area_ragu():
+    g = rng.integers(60, 200, (300, 600), dtype=np.uint8)
+    cal = {"classes": {**CAL["classes"], "caries": {**CAL["classes"]["caries"], "display_min_prob": .3}}}
+    # Platt a=1, b=0: peluang = skor. Karies 0,2 tersembunyi (batas 0,3) walau skornya di atas lesi 0,12.
+    dets = [("Lesion_Periapical", .3, .7, .06, .1, .12), ("Lesion_Periapical", .7, .7, .06, .1, .06),
+            ("Caries", .5, .3, .05, .05, .2), ("Restoration", .6, .4, .05, .1, .9)]
+    full = rb.build_full_json(g, dets, "periapical_2d", "x", THR, cal)
+    assert [(f["finding_id"], f["confidence"], f["shown_by_default"]) for f in full["findings"]] == [
+        ("F1", .9, True), ("F2", .12, True), ("F3", .2, False), ("F4", .06, False)]
+    assert full["hidden_findings"] == 2
+    lean = rb.to_llm_payload(rb.default_view(full))
+    assert [f["finding_id"] for f in lean["findings"]] == ["F1", "F2"] and lean["total_findings"] == 2
+    assert set(lean) == set(s03.to_llm_payload(full)) and "shown_by_default" not in lean["findings"][0]
+    assert full["total_findings"] == 4  # default_view tidak mengubah Full JSON
+
+
 def test_region():
     assert rb.region_hint("periapical_2d", .1, .1, CAL["region"]) is None
     assert rb.region_hint("panoramic_2d", .1, .2, CAL["region"]) == {"jaw": "upper", "side": "image_left"}

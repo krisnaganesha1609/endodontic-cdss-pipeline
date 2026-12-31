@@ -236,6 +236,23 @@ def confidence_tier(prob: float, cal: dict) -> str:
     return "medium" if prob >= cal["tier_medium"] else "low_borderline"
 
 
+# Temuan dengan peluang benar di bawah nilai ini adalah "area ragu": tersembunyi secara bawaan dan muncul
+# lewat tombol. Dokter gigi memilih cara ini untuk contoh peluang sekitar 6%; 0,10 adalah batas yang kami
+# tetapkan sebelum uji akhir (di bawahnya, paling banyak 1 dari 10 tanda benar). Dapat diganti lewat kunci
+# "display_min_prob" pada tiap kelas di JSON kalibrasi.
+DISPLAY_MIN_PROB = 0.10
+
+
+def display_min(cal: dict) -> float:
+    return float(cal.get("display_min_prob", DISPLAY_MIN_PROB))
+
+
+def default_view(full: dict) -> dict:
+    """Salinan berisi temuan yang tampil bawaan saja, siap untuk to_llm_payload. finding_id tetap F1..Fk."""
+    shown = [f for f in full["findings"] if f["shown_by_default"]]
+    return {**full, "total_findings": len(shown), "findings": shown}
+
+
 def region_hint(modality: str, xc: float, yc: float, region: dict | None):
     """Posisi pada CITRA (bukan sisi pasien dan bukan nomor gigi). Hanya panoramik."""
     if modality != "panoramic_2d":
@@ -272,8 +289,12 @@ def build_full_json(gray, detections, modality, image_id, thresholds, cal, prove
     if modality not in MODALITIES:
         raise ValueError(f"Modalitas tidak dikenal: {modality}")
     h, w = gray.shape
-    # Urutan tetap: skor menurun, lalu posisi, agar hasil identik saat diulang.
-    dets = sorted(detections, key=lambda d: (-d[5], d[1], d[2], d[0]))
+    # Urutan tetap agar hasil identik saat diulang: yang tampil bawaan dulu, lalu skor menurun, lalu posisi.
+    def hidden(d):
+        c = cal["classes"][normalize_class_name(d[0])]
+        return calibrate_score(d[5], c) < display_min(c)
+
+    dets = sorted(detections, key=lambda d: (hidden(d), -d[5], d[1], d[2], d[0]))
     boxes = [yolo_to_xyxy(*d[1:5], w, h) for d in dets]
     findings = []
     for i, (d, box) in enumerate(zip(dets, boxes)):
@@ -286,6 +307,7 @@ def build_full_json(gray, detections, modality, image_id, thresholds, cal, prove
             "confidence": round(float(d[5]), 4),
             "confidence_calibrated": round(prob, 4),
             "confidence_tier": confidence_tier(prob, c),
+            "shown_by_default": prob >= display_min(c),
             "bbox_norm_xywh": [round(float(v), 4) for v in d[1:5]],
             "bbox_px_xyxy": list(box),
             "radiomic_features": None,
@@ -304,6 +326,7 @@ def build_full_json(gray, detections, modality, image_id, thresholds, cal, prove
         "image_id": image_id,
         "image_size_px": [w, h],
         "total_findings": len(findings),
+        "hidden_findings": sum(not f["shown_by_default"] for f in findings),
         "findings": findings,
         "feature_note": FEATURE_NOTE,
         "model_limitation_note": LIMITATION_NOTE,
@@ -323,4 +346,7 @@ def validate_full(full: dict) -> None:
         assert all(0 <= v <= 1 for v in f["bbox_norm_xywh"]), "bbox di luar [0, 1]"
         assert 0 <= f["confidence_calibrated"] <= 1
         assert (f["radiomic_features"] is not None) == (f["class"] == LESION)
+    tampil = [f["shown_by_default"] for f in full["findings"]]
+    assert tampil == sorted(tampil, reverse=True), "temuan tersembunyi harus di urutan akhir"
+    assert full["hidden_findings"] == tampil.count(False), "hidden_findings tidak cocok"
     json.dumps(full, allow_nan=False)
