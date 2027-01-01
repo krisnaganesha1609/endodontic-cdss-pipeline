@@ -1,4 +1,8 @@
 # PyTorch versi CUDA dipasang lebih dulu (di Kaggle sudah ada).
+# Versi ini sama dengan uji singkat yang berhasil di Kaggle T4, 1 Januari 2027.
 unsloth==2026.12.19
 transformers==4.57.6
 trl==0.22.2
+peft==0.21.2
+bitsandbytes==0.51.0
+accelerate==1.15.0

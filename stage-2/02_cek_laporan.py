@@ -107,6 +107,8 @@ def periksa(payload: dict, laporan: str) -> dict:
                                 KATA_TIER[f["confidence_tier"]])))
     # Batasan yang wajib tertulis
     rendah = laporan.lower()
+    if LESI in {f["class"] for f in payload["findings"]} and re.search(r"tidak (?:ter\w+|ada) kandidat (?:area )?(?:radiolusensi|lesi) periapikal", rendah):
+        masalah.append("menyangkal_lesi_yang_ada")
     if LESI not in {f["class"] for f in payload["findings"]} and "tidak menyingkirkan" not in rendah and "false negative" not in rendah:
         masalah.append("tanpa_peringatan_lesi_terlewat")
     masalah += [f"klaim_terlarang:{p}" for p in TERLARANG if re.search(p, rendah)]

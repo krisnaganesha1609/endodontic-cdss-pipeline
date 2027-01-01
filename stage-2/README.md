@@ -8,6 +8,10 @@ Melatih Qwen3-VL-8B-Instruct (QLoRA 4-bit, Unsloth) untuk mengubah JSON temuan T
 | `02_cek_laporan.py` | Mencocokkan tiap fakta di laporan dengan JSON temuan |
 | `03_latih_qlora.py` | Melatih model, lalu menulis dan memeriksa laporan contoh |
 | `04_kaggle_uji_singkat.ipynb` | Notebook Kaggle: 10 langkah latihan dan 5 laporan |
+| `05_kaggle_latih_penuh.ipynb` | Notebook Kaggle: latihan penuh 3 seed, bobot tiap epoch diunggah ke Hugging Face |
+| `06_buat_masukan_yolo.py` | Membuat JSON masukan LLM dari prediksi YOLO yang tersimpan |
+| `07_nilai_validasi.py` | Menulis laporan validasi, memeriksanya, dan memilih epoch serta cara |
+| `08_kaggle_pilih_epoch.ipynb` | Notebook Kaggle: menjalankan 06 dan 07 untuk ketiga seed |
 
 ## Data
 
@@ -33,7 +37,15 @@ Jalankan dari folder `stage-2`.
     # Periksa laporan contoh dalam sebuah JSONL
     python 02_cek_laporan.py <folder_jsonl>/val.jsonl
 
-Di Kaggle, impor `04_kaggle_uji_singkat.ipynb` lewat File > Import Notebook. Pilih GPU T4 x2, nyalakan Internet, tambahkan dataset JSONL, dan centang secret `HF_TOKEN`. Ganti URL repo di sel pertama.
+Di Kaggle, impor `04_kaggle_uji_singkat.ipynb` lewat File > Import Notebook. Pilih GPU T4 x2, nyalakan Internet, tambahkan dataset JSONL, dan centang secret `HF_TOKEN`. Ganti URL repo di sel pertama. Untuk latihan penuh, impor `05_kaggle_latih_penuh.ipynb` dan jalankan lewat Save & Run All (Commit). Kalau sesi putus, jalankan ulang: seed yang sudah selesai dilewati.
+
+## Memilih epoch dan cara di data validasi
+
+Jalankan `08_kaggle_pilih_epoch.ipynb` setelah ketiga seed selesai. Notebook ini butuh dataset JSONL, dataset foto (`yolo_ready`), dan folder `stage-1` di repo. Aturannya ditetapkan sebelum hasilnya ada:
+
+1. **Epoch:** rata-rata 3 seed dari persentase laporan yang lolos cek fakta. Kalau seri, dipilih epoch yang lebih sedikit. Soalnya hanya masukan yang tidak ada di data latih: masukan baru dari `val.jsonl` dan 60 masukan dari YOLO.
+2. **Foto dengan lebih dari 4 temuan:** semua dikirim sekaligus, atau dibagi menjadi kelompok berisi paling banyak 4 lalu digabung kode. Yang lolos lebih banyak dipakai. Kalau seri, dipilih sekaligus.
+3. **Seed untuk aplikasi:** laporan lolos terbanyak. Uji akhir tetap melaporkan ketiga seed.
 
 ## Hasil yang tersimpan
 
@@ -50,7 +62,7 @@ Di Kaggle, impor `04_kaggle_uji_singkat.ipynb` lewat File > Import Notebook. Pil
 - 31 dari 48 input uji juga ada di data latih, jadi hasil untuk 17 input baru dilaporkan terpisah.
 - Di blok draf, semua fakta diperiksa. Di blok checklist, yang diperiksa hanya nomor temuan dan tingkat keyakinan.
 - Pemeriksa fakta mengenali pola kalimat templat. Kalimat bebas bisa tercatat "tidak disebut" dan perlu dibaca manusia.
-- Kode pelatihan sudah diuji di CPU dengan model mini. Pelatihan dengan Unsloth dan model 8B di GPU belum terbukti sampai uji singkat selesai.
+- Uji singkat di Kaggle T4 (10 langkah): memori puncak 13,4 dari 14,56 GB, 18,6 detik per langkah, 13 detik per laporan. Sebagian memori itu dipakai Unsloth untuk mempercepat latihan. Notebook 05 membatasinya, dan mengulang seed dalam mode hemat kalau memori habis.
 
 ## Pekerjaan lanjutan
 
