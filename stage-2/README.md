@@ -12,6 +12,10 @@ Melatih Qwen3-VL-8B-Instruct (QLoRA 4-bit, Unsloth) untuk mengubah JSON temuan T
 | `06_buat_masukan_yolo.py` | Membuat JSON masukan LLM dari prediksi YOLO yang tersimpan |
 | `07_nilai_validasi.py` | Menulis laporan validasi, memeriksanya, dan memilih epoch serta cara |
 | `08_kaggle_pilih_epoch.ipynb` | Notebook Kaggle: menjalankan 06 dan 07 untuk ketiga seed |
+| `09_templat_laporan.py` | Laporan templat (cadangan dan pembanding), dan kode yang memasang peringatan "lesi bisa terlewat" |
+| `10_uji_akhir.py` | Uji akhir: menulis laporan dengan semua sistem, lalu menghitung hasilnya |
+| `11_kaggle_uji_akhir.ipynb` | Notebook Kaggle: gladi di data validasi, lalu uji akhir satu kali |
+| `pilihan_terkunci.json` | Pilihan yang dikunci sebelum data uji dibuka, beserta sidik jari bobot dan data |
 
 ## Data
 
@@ -46,6 +50,27 @@ Jalankan `08_kaggle_pilih_epoch.ipynb` setelah ketiga seed selesai. Notebook ini
 1. **Epoch:** rata-rata 3 seed dari persentase laporan yang lolos cek fakta. Kalau seri, dipilih epoch yang lebih sedikit. Soalnya hanya masukan yang tidak ada di data latih: masukan baru dari `val.jsonl` dan 60 masukan dari YOLO.
 2. **Foto dengan lebih dari 4 temuan:** semua dikirim sekaligus, atau dibagi menjadi kelompok berisi paling banyak 4 lalu digabung kode. Yang lolos lebih banyak dipakai. Kalau seri, dipilih sekaligus.
 3. **Seed untuk aplikasi:** laporan lolos terbanyak. Uji akhir tetap melaporkan ketiga seed.
+
+### Hasil validasi dan pilihan yang dikunci (2 Januari 2027)
+
+| Yang dipilih | Laporan lolos cek, rata-rata 3 seed | Pilihan |
+| --- | --- | --- |
+| Epoch 1 / 2 / 3 | 86,1% / 93,5% / 96,1% | Epoch 3 |
+| Lebih dari 4 temuan: sekaligus / dibagi | 82,7% / 78,0% | Sekaligus |
+| Seed 0 / 1 / 2 (jumlah laporan lolos) | 145 / 143 / 145 | Seed 0 |
+
+**Peringatan dipasang kode.** Pada foto tanpa lesi yang tampil, model sering lupa memperingatkan bahwa lesi bisa terlewat (30 laporan pada epoch 3 dengan cara sekaligus). Di laporan-laporan itu model menulis "belum memadai untuk menetapkan jenis patosis periapikal spesifik", kalimat templat untuk foto yang ada lesinya. Kode menggantinya dengan kalimat peringatan dari templat yang sama. Di validasi, laporan yang lolos naik dari 222 menjadi 229 dari 231 (sampai 4 temuan) dan dari 211 menjadi 234 dari 255 (lebih dari 4 temuan).
+
+**Catatan jujur.** Kalau peringatan itu dianggap selalu dipasang kode, cara dibagi sedikit unggul (94,5% dibanding 91,8%). Cara sekaligus tetap dipakai karena aturannya ditetapkan sebelum hasilnya ada.
+
+## Uji akhir
+
+Jalankan `11_kaggle_uji_akhir.ipynb` dua kali: dengan `GLADI = True` (14 masukan dari data validasi), lalu, setelah hasil gladi diperiksa, dengan `GLADI = False` satu kali saja. Notebook menolak uji resmi kalau gladi belum selesai atau hasil resmi sudah ada. Kalau sesi putus, jalankan ulang dengan nilai yang sama.
+
+- **Yang dibandingkan:** QLoRA 3 seed, model asli tanpa contoh, model asli dengan 3 contoh dari data latih, dan templat.
+- **Datanya:** `test.jsonl` (17 masukan baru dan 31 yang ada di data latih, terpisah) dan keluaran YOLO di 455 foto uji.
+- **Hasil utama:** persentase tulisan mentah model yang semua faktanya cocok dengan JSON, rata-rata 3 seed. Hasil setelah kode memasang peringatan dan hasil akhir aplikasi dilaporkan terpisah.
+- **Interval 95%:** bootstrap per foto, 2.000 kali. Kalau semua laporan lolos atau semua gagal, dipakai batas binomial eksak.
 
 ## Hasil yang tersimpan
 

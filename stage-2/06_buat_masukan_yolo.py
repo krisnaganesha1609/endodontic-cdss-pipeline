@@ -7,6 +7,7 @@ Fitur ROI dihitung dengan roi_bridge.py milik Tahap 1. Hanya temuan yang tampil 
 Berkas prediksi test ditolak, kecuali memakai --uji-akhir (sekali, setelah semua pilihan dikunci).
 """
 import argparse
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -53,6 +54,8 @@ def main():
         raise SystemExit("Modalitas prediksi, kalibrasi, dan --modality tidak sama")
     if (isi["meta"]["split"] != "val") != a.uji_akhir:
         raise SystemExit(f"Prediksi ini dari split {isi['meta']['split']}. Split test hanya boleh dengan --uji-akhir.")
+    if a.uji_akhir and hashlib.sha256(a.kalibrasi.read_bytes()).hexdigest() != isi["meta"]["sha256"]["kalibrasi"]:
+        raise SystemExit("Kalibrasi berbeda dari yang dipakai pada uji akhir Tahap 1")
     rb = muat_bridge(a.stage1)
     harap = {"caries": 0.10, "restoration": 0.15, "periapical_lesion": 0.15}
     batas = {c: rb.display_min(v) for c, v in cal["classes"].items()}

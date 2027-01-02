@@ -116,17 +116,20 @@ def soal(a) -> list:
 # ---------- Menulis laporan ----------
 
 
-def buat_penulis(adapter: Path, ukuran_batch: int, uji_cpu: bool):
+def buat_penulis(adapter: Path | None, ukuran_batch: int, uji_cpu: bool, model_asli: str | None = None, contoh: tuple = ()):
+    """adapter None: model asli sebagai pembanding. contoh: pasangan (JSON, laporan) untuk few-shot."""
     lat = muat("*latih_qlora.py", "latih_qlora")
     import torch
-    if not (adapter / "tokenizer_config.json").exists():   # checkpoint per epoch tidak menyimpan tokenizer
+    if adapter and not (adapter / "tokenizer_config.json").exists():   # checkpoint per epoch tidak menyimpan tokenizer
         for f in (adapter.parent.parent / "adapter").iterdir():
             if not f.name.startswith("adapter_") and f.name != "README.md":
                 shutil.copy(f, adapter / f.name)
-    model, proc = lat.FastVisionModel.from_pretrained(str(adapter), max_seq_length=4096, load_in_4bit=not uji_cpu)
+    model, proc = lat.FastVisionModel.from_pretrained(str(adapter or model_asli or lat.MODEL), max_seq_length=8192 if contoh else 4096, load_in_4bit=not uji_cpu)
     tok = lat.ambil_tokenizer(proc)
-    if not any("lora_" in n for n, _ in model.named_parameters()):
-        raise SystemExit("Adapter tidak ikut termuat")
+    if any("lora_" in n for n, _ in model.named_parameters()) != bool(adapter):
+        raise SystemExit("Adapter tidak ikut termuat" if adapter else "Model pembanding ternyata memuat adapter")
+    tengah = [m for p, t in contoh for m in ({"role": "user", "content": json.dumps(p, ensure_ascii=False)},
+                                             {"role": "assistant", "content": t})]
     lat.FastVisionModel.for_inference(model)
     tok.padding_side = "left"   # jawaban harus langsung menyambung prompt
     berhenti = [tok.convert_tokens_to_ids("<|im_end|>"), tok.convert_tokens_to_ids("<|endoftext|>")]
@@ -139,7 +142,7 @@ def buat_penulis(adapter: Path, ukuran_batch: int, uji_cpu: bool):
         while i < len(urut):
             n_besar = daftar[urut[min(i + ukuran_batch, len(urut)) - 1]]["total_findings"]
             grup = urut[i:i + (ukuran_batch if n_besar <= 4 else max(1, ukuran_batch // 2))]
-            teks = [tok.apply_chat_template([{"role": "system", "content": sistem},
+            teks = [tok.apply_chat_template([{"role": "system", "content": sistem}, *tengah,
                                              {"role": "user", "content": json.dumps(daftar[j], ensure_ascii=False)}],
                                             tokenize=False, add_generation_prompt=True) for j in grup]
             x = tok(teks, add_special_tokens=False, padding=True, return_tensors="pt").to(model.device)

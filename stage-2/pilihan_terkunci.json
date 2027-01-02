@@ -1,0 +1,18 @@
+{
+  "dikunci": "2027-01-02, sebelum data uji dibuka",
+  "epoch": 3,
+  "cara": "sekaligus",
+  "seed_aplikasi": 0,
+  "peringatan_lesi_terlewat": "dipasang kode (09_templat_laporan.py, lengkapi_peringatan); hasil mentah dilaporkan terpisah",
+  "checkpoint": "checkpoint-144",
+  "sha256_adapter": {
+    "0": "ec0502b1b230cbd8428bf3613635d149267f76e923025f127eeb2b20b2993e32",
+    "1": "13bbbfb7cd4a9b00bcf043df493b674db6adec4df6bc481d30fe0004d74e4af9",
+    "2": "4cd16e5e645be4c0ab92ad970673e49fbc323ae03d1aa7137d7c567de45c357e"
+  },
+  "sha256_jsonl": {
+    "train": "14e5c248cccb2230b150c29effef4df839808368675dc6d2671d510472d535bb",
+    "val": "9c6880944abe3cf3fd0790d8114ec0f67b98e483c9e3da9770e2733999dfc105",
+    "test": "65faf5808a0b2bbe642bd56e26c7a0dda1364d15901d8bf6cf7aba4ce1dee58b"
+  }
+}
