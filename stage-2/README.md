@@ -15,6 +15,8 @@ Melatih Qwen3-VL-8B-Instruct (QLoRA 4-bit, Unsloth) untuk mengubah JSON temuan T
 | `09_templat_laporan.py` | Laporan templat (cadangan dan pembanding), dan kode yang memasang peringatan "lesi bisa terlewat" |
 | `10_uji_akhir.py` | Uji akhir: menulis laporan dengan semua sistem, lalu menghitung hasilnya |
 | `11_kaggle_uji_akhir.ipynb` | Notebook Kaggle: gladi di data validasi, lalu uji akhir satu kali |
+| `12_gguf.py` | Menggabungkan QLoRA ke model asli, lalu menilai versi GGUF di data validasi |
+| `13_kaggle_gguf.ipynb` | Notebook Kaggle: membuat dan memeriksa GGUF |
 | `pilihan_terkunci.json` | Pilihan yang dikunci sebelum data uji dibuka, beserta sidik jari bobot dan data |
 
 ## Data
@@ -83,6 +85,25 @@ Jalankan `11_kaggle_uji_akhir.ipynb` dua kali: dengan `GLADI = True` (14 masukan
 - **Datanya:** `test.jsonl` (17 masukan baru dan 31 yang ada di data latih, terpisah) dan keluaran YOLO di 455 foto uji.
 - **Hasil utama:** persentase tulisan mentah model yang semua faktanya cocok dengan JSON, rata-rata 3 seed. Hasil setelah kode memasang peringatan dan hasil akhir aplikasi dilaporkan terpisah.
 - **Interval 95%:** bootstrap per foto, 2.000 kali. Kalau semua laporan lolos atau semua gagal, dipakai batas binomial eksak.
+
+### Hasil uji akhir (2 Januari 2027)
+
+Persentase laporan yang semua faktanya cocok dengan JSON, tulisan asli model:
+
+| Data | QLoRA, rata-rata 3 seed | Model asli, 3 contoh | Model asli, tanpa contoh |
+| --- | --- | --- | --- |
+| 17 masukan baru | 94,1% | 70,6% | 0% |
+| 455 foto, JSON dari YOLO | 96,3% | 47,9% | 0,2% |
+
+Setelah kode memasang peringatan, QLoRA menjadi 98,9% di 455 foto. Dari 237 laporan model asli dengan 3 contoh yang gagal, 156 gagal hanya karena kalimatnya tidak bisa dibaca pasti oleh pemeriksa. Kalau semuanya dianggap benar, angkanya 82,2%. Analisis itu ditambahkan setelah hasilnya terlihat. Uji akhir tidak diulang.
+
+## GGUF untuk jalan lokal
+
+Jalankan `13_kaggle_gguf.ipynb` (GPU T4 x2, Internet, dataset JSONL, `HF_TOKEN`; dataset foto tidak perlu). Hasilnya masuk ke `runs_tahap2/gguf` di Hugging Face.
+
+- **Isi:** QLoRA seed 0 digabung ke Qwen3-VL-8B-Instruct, lalu dikecilkan. Bagian penglihatan tidak ikut, karena LLM hanya membaca JSON.
+- **Pemeriksaan:** 162 masukan validasi yang sama dengan notebook 08, dibandingkan dengan model 4-bit yang diuji. Data uji tidak dibuka lagi.
+- **Syarat, ditetapkan sebelum hasilnya ada:** laporan yang lolos setelah kode memasang peringatan paling banyak turun 5 poin. Laporan yang gagal tetap diganti templat, jadi penurunan kecil hanya membuat templat lebih sering dipakai. Urutan yang dicoba: Q4_K_M, Q5_K_M, Q8_0.
 
 ## Hasil yang tersimpan
 
