@@ -63,6 +63,18 @@ Jalankan `08_kaggle_pilih_epoch.ipynb` setelah ketiga seed selesai. Notebook ini
 
 **Catatan jujur.** Kalau peringatan itu dianggap selalu dipasang kode, cara dibagi sedikit unggul (94,5% dibanding 91,8%). Cara sekaligus tetap dipakai karena aturannya ditetapkan sebelum hasilnya ada.
 
+### Perubahan sebelum uji akhir: pemeriksa fakta (2 Januari 2027)
+
+Gladi memperlihatkan bahwa pemeriksa hanya mengenal kata templat. Model asli menulis "kontras jelas (pronounced)" atau "tepi tegas (well-defined)", dan itu dihitung salah walaupun benar. Angka itu menguntungkan QLoRA secara tidak adil, jadi `02_cek_laporan.py` diperbaiki sebelum data uji dibuka:
+
+- Padanan kata, istilah Inggris dari JSON, rentang seperti "F7-F9", dan temuan yang disebut bersama sekarang dikenali.
+- Kalimat yang tidak bisa dibaca pasti masuk "tidak disebut", bukan "salah".
+- Frasa terlarang di dalam penyangkalan atau pertanyaan tidak lagi dihitung sebagai klaim.
+
+Di validasi, hasil epoch 2 dan 3 serta perbandingan sekaligus dan dibagi tidak berubah sama sekali. Epoch 1 naik dari 86,1% menjadi 87,0%. Semua pilihan tetap sama. Di gladi, model asli dengan 3 contoh naik dari 0 menjadi 9 dari 10 pada masukan sampai 4 temuan, sama dengan QLoRA (9 dari 10). Kosakatanya ditambah setelah membaca keluaran gladi, jadi susunan kata lain di data uji masih bisa tercatat "tidak disebut".
+
+`10_uji_akhir.py` menolak berjalan kalau isi `02_cek_laporan.py` berbeda dari versi yang dikunci.
+
 ## Uji akhir
 
 Jalankan `11_kaggle_uji_akhir.ipynb` dua kali: dengan `GLADI = True` (14 masukan dari data validasi), lalu, setelah hasil gladi diperiksa, dengan `GLADI = False` satu kali saja. Notebook menolak uji resmi kalau gladi belum selesai atau hasil resmi sudah ada. Kalau sesi putus, jalankan ulang dengan nilai yang sama.
@@ -86,7 +98,7 @@ Jalankan `11_kaggle_uji_akhir.ipynb` dua kali: dengan `GLADI = True` (14 masukan
 - Laporan contoh dibuat dari templat skrip 04, bukan ditulis dokter gigi. Yang dinilai adalah kesetiaan laporan pada JSON.
 - 31 dari 48 input uji juga ada di data latih, jadi hasil untuk 17 input baru dilaporkan terpisah.
 - Di blok draf, semua fakta diperiksa. Di blok checklist, yang diperiksa hanya nomor temuan dan tingkat keyakinan.
-- Pemeriksa fakta mengenali pola kalimat templat. Kalimat bebas bisa tercatat "tidak disebut" dan perlu dibaca manusia.
+- Pemeriksa fakta mengenali kalimat templat, padanan katanya, dan istilah Inggris dari JSON. Kalimat lain bisa tercatat "tidak disebut" dan perlu dibaca manusia.
 - Uji singkat di Kaggle T4 (10 langkah): memori puncak 13,4 dari 14,56 GB, 18,6 detik per langkah, 13 detik per laporan. Sebagian memori itu dipakai Unsloth untuk mempercepat latihan. Notebook 05 membatasinya, dan mengulang seed dalam mode hemat kalau memori habis.
 
 ## Pekerjaan lanjutan

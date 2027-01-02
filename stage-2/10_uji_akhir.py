@@ -41,6 +41,8 @@ def muat(pola: str, nama: str):
 nv = muat("*nilai_validasi.py", "nilai_validasi")
 tp = muat("*templat_laporan.py", "templat_laporan")
 KUNCI = json.loads((SINI / "pilihan_terkunci.json").read_text(encoding="utf-8"))
+if hashlib.sha256(Path(nv.cek.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != KUNCI["sha256_pemeriksa"]:
+    raise SystemExit("02_cek_laporan.py berbeda dari versi yang dikunci. Ekstrak ulang stage-2.zip yang terbaru.")
 if KUNCI["cara"] != "sekaligus":
     raise SystemExit("Skrip ini dibuat untuk cara 'sekaligus'")
 
@@ -235,9 +237,9 @@ def laporan_md(h: dict) -> str:
         r = h["kelompok"][k]
         L += ["", f"## Jenis kesalahan: {k} (n = {r['n']})", "", "Persentase laporan. Satu laporan bisa punya lebih dari satu masalah.", "",
               "| Masalah | " + " | ".join(NAMA[s] for s in ("qlora", "fewshot", "zeroshot")) + " |", "|---|---|---|---|"]
-        for u, n in (("fakta_salah", "Ada fakta yang salah"), ("temuan_hilang", "Ada temuan yang tidak ditulis"),
+        for u, n in (("fakta_salah", "Ada fakta yang salah"), ("temuan_hilang", "Ada nomor temuan (F1, F2, ...) yang tidak ditulis"),
                      ("karangan_atau_klaim", "Temuan karangan, klaim terlarang, atau menyangkal lesi"),
-                     ("tanpa_peringatan", "Tanpa peringatan lesi bisa terlewat"), ("tidak_disebut", "Ada fakta yang tidak disebut atau tidak dikenali"),
+                     ("tanpa_peringatan", "Tanpa peringatan lesi bisa terlewat"), ("tidak_disebut", "Ada fakta yang tidak disebut atau tidak bisa dibaca pasti"),
                      ("susunan", "Susunan dua blok salah")):
             L.append(f"| {n} | " + " | ".join(persen(r[s][u]) for s in ("qlora", "fewshot", "zeroshot")) + " |")
         for lawan in ("fewshot", "zeroshot"):
@@ -257,8 +259,10 @@ def laporan_md(h: dict) -> str:
           "## Batasan", "",
           "- Yang diukur adalah kecocokan laporan dengan JSON, bukan kebenaran klinis. JSON dari YOLO sendiri bisa salah.",
           "- Laporan contoh dibuat dari templat, jadi templat pasti lolos dan menjadi batas atas.",
-          "- Pemeriksa mengenali pola kalimat templat. Kalimat bebas dari model asli bisa tercatat \"tidak disebut\" walau isinya benar, jadi "
-          "persentase lolos model asli bisa terlalu rendah. Baris \"Ada fakta yang salah\" lebih adil untuk membandingkannya.",
+          "- Pemeriksa mengenali kalimat templat, padanan katanya, dan istilah Inggris dari JSON. Kalimat yang tidak bisa dibaca pasti tercatat "
+          "\"tidak disebut\", bukan \"salah\". Jadi laporan model asli bisa gagal karena cara menulisnya, dan baris \"Ada fakta yang salah\" adalah batas bawah.",
+          "- Prompt tidak menyebut penomoran F1, F2, dan seterusnya sebagai kewajiban. Model tanpa contoh sering tidak menulisnya, jadi pembanding "
+          "yang lebih adil adalah model asli dengan 3 contoh.",
           "- Foto dari pasien yang sama mungkin ada di data latih dan uji, karena dataset tidak memuat ID pasien."]
     return "\n".join(L) + "\n"
 
